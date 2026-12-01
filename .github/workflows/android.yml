@@ -1,0 +1,50 @@
+name: Gerar APK Meu Credito
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar projeto
+        run: |
+          if [ -f Meu_Credito_Android_v1.4.zip ]; then
+            unzip -o Meu_Credito_Android_v1.4.zip -x '.github/*'
+          fi
+          test -f settings.gradle
+          grep -q "versionCode 5" app/build.gradle
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Preparar APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Meu-Credito.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Meu-Credito-APK
+          path: Meu-Credito.apk
+          if-no-files-found: error
