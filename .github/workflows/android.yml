@@ -10,40 +10,47 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Carregar repositorio
+        uses: actions/checkout@v4
 
       - name: Preparar projeto
         run: |
-          if [ -f Meu_Credito_Android_v1.4.zip ]; then
-            unzip -o Meu_Credito_Android_v1.4.zip -x '.github/*'
-          fi
+          unzip -o Meu_Credito_Android_v1.4.zip -x '.github/*'
           test -f settings.gradle
-          grep -q "versionCode 5" app/build.gradle
 
-      - uses: actions/setup-java@v4
+      - name: Configurar Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Verificar SDK Android
+        run: |
+          echo "SDK: $ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/build-tools"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-      - name: Instalar SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Compilar APK
-        run: gradle --no-daemon assembleDebug
+        run: |
+          gradle --no-daemon assembleDebug --stacktrace
 
       - name: Preparar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Meu-Credito.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Meu-Credito.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
         with:
           name: Meu-Credito-APK
           path: Meu-Credito.apk
